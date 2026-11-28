@@ -130,6 +130,26 @@ En Claude Code, escribe tu pregunta y añade **"consejo"** o **"council"**:
 
 También se activa solo cuando hay una decisión real con pros y contras ("¿A o B?", "¿vale la pena…?"). No se activa para preguntas simples ni para tareas.
 
+### Dos modos
+
+| Modo | Pregunta | Cuándo |
+|---|---|---|
+| **Decisión** | "¿Qué hacemos?" | Una decisión real: elegir entre opciones, arquitectura, estrategia |
+| **Revisión** | "¿Qué está mal en lo que hicimos?" | Cuando Claude termina algo importante (código, un plan, un diseño), antes de darlo por listo. O cuando dices *"que lo revise el consejo"* |
+
+En **modo revisión**, Codex y Gemini buscan fallos: errores, problemas de seguridad, casos que se rompen, supuestos equivocados. **Claude comprueba cada hallazgo** (lo reproduce, corre la prueba, lee la línea). Arregla los reales, descarta los falsos con evidencia y te entrega una tabla con cada hallazgo, quién lo encontró y qué se hizo.
+
+Escribe **"debate a fondo"** si quieres que se critiquen entre ellos aunque estén de acuerdo.
+
+### ¿Cómo saben de qué hablamos?
+
+Codex y Gemini no ven tu conversación con Claude. Por eso Claude les arma un **paquete de contexto** en una carpeta aparte:
+- **un resumen**: tu objetivo, tus restricciones, lo que ya se decidió y por qué, y lo que está fuera de discusión;
+- **los archivos relevantes**, y en modo revisión el cambio completo (el *diff*) y cómo se probó;
+- **la pregunta.**
+
+Trabajan en esa carpeta y no en tu proyecto, y antes de enviarlo el script revisa el paquete en busca de claves.
+
 Ejemplo de salida:
 
 ```
@@ -169,8 +189,8 @@ Reglas de oro:
 2. **Si crees que se filtró una sesión**, ciérrala desde la web (ChatGPT → *Settings → Security → Log out of all devices*; Google → [myaccount.google.com/security](https://myaccount.google.com/security)) y vuelve a iniciar sesión.
 3. **El skill nunca lee ni guarda claves.** El script solo llama a las herramientas oficiales.
 4. **Claude quita los secretos antes de preguntar.** El skill le ordena no enviar nunca claves, contraseñas, `.env` ni datos personales a los otros modelos, y reemplazarlos por `<REDACTED>`.
-5. **Aislados y en solo lectura.** Codex y Gemini se ejecutan en una carpeta aparte y solo ven la pregunta, no tu proyecto. Claude solo les da acceso a tu carpeta si tú lo autorizas. Además están en modo solo lectura: no pueden cambiar nada.
-6. **Freno automático.** Si la pregunta parece contener una clave (OpenAI, Google, GitHub, AWS, contraseñas en URLs…), el script se niega a enviarla.
+5. **En una carpeta aparte y en solo lectura.** Codex y Gemini arrancan en una carpeta aparte con solo el paquete de contexto, no en tu proyecto. Claude solo los pone en tu carpeta si tú lo autorizas. Están en modo solo lectura, así que no pueden cambiar nada. **Ojo:** eso no es un muro. El modo solo lectura impide escribir, no leer, así que en teoría podrían abrir otros archivos de tu computador. No guardes secretos sueltos en archivos de texto.
+6. **Freno automático.** Si la pregunta o el paquete de contexto parecen contener una clave (OpenAI, Google, GitHub, AWS, contraseñas en URLs…), o hay algo que no pudo revisar, el script no envía nada. Tampoco muestra la clave en el aviso.
 
 ### ⚠️ Privacidad: lo que envías sale de tu computadora
 Tu pregunta y el contexto que Claude añade se envían a OpenAI y a Google. En los planes gratuitos, **esas empresas pueden usar tus conversaciones para mejorar sus modelos**. Por eso:

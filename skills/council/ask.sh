@@ -2,6 +2,7 @@
 # ask.sh — asks the other council members the same question, in parallel and read-only.
 #
 #   ask.sh <prompt.md> <out-dir> [project-dir]   -> writes <out-dir>/<member>.md, prints a status line per member
+#                                                   (members can read <out-dir>/context/, the context bundle)
 #   ask.sh --check                               -> checks every member is installed and signed in
 #
 # Members: codex (OpenAI) and google (Antigravity CLI "agy", or Gemini CLI as fallback).
@@ -19,6 +20,8 @@ MEMBERS="${COUNCIL_MEMBERS:-codex google}"
 TIMEOUT="${COUNCIL_TIMEOUT:-300}"
 INSTRUCTION="Answer the council question in the text above. You are in read-only mode: do not modify, create or delete files and do not run commands that change anything."
 MAX_INLINE=24000   # Windows command lines are limited to ~32k characters.
+AGY_ADD_DIR=""
+CODEX_PROMPT=""
 
 # ---------- locate the CLIs ----------
 
@@ -64,7 +67,8 @@ with_timeout() {
 
 ask_codex() {
   local bin; bin=$(find_codex) || { echo "codex is not installed — see README, step 3" > "$3"; return 127; }
-  with_timeout "$bin" exec --skip-git-repo-check --sandbox read-only -o "$2" - < "$1" > "$3" 2>&1
+  # Codex gets the context bundle inlined on stdin: its read-only sandbox can't read outside its working folder.
+  with_timeout "$bin" exec --skip-git-repo-check --sandbox read-only -o "$2" - < "${CODEX_PROMPT:-$1}" > "$3" 2>&1
 }
 
 ask_google() {
@@ -76,7 +80,7 @@ ask_google() {
       if [ "$(wc -c < "$1")" -gt "$MAX_INLINE" ]; then
         echo "prompt is longer than $MAX_INLINE characters; shorten the pasted context" > "$3"; return 2
       fi
-      with_timeout "$bin" --mode plan --output-format text -p "Council question:
+      with_timeout "$bin" --mode plan --output-format text ${AGY_ADD_DIR:+--add-dir} ${AGY_ADD_DIR:+"$AGY_ADD_DIR"} -p "Council question:
 $(cat "$1")
 
 $INSTRUCTION" < /dev/null > "$2" 2> "$3" ;;
@@ -105,12 +109,18 @@ run_member() {  # $1 = member, $2 = prompt, $3 = out dir
   echo "FAILED ($why)" > "$3/$1.status"; return 1
 }
 
-# Refuses to send a prompt that looks like it contains a secret.
+# Refuses to send a prompt (or anything in <out-dir>/context/) that looks like it contains a secret.
+# Scans binary files too (-a), follows symlinks (-R), and fails closed: if anything can't be scanned, nothing is sent.
+# Only "file:line" is ever printed, never the matched text.
 check_secrets() {
-  local hits
-  hits=$(grep -nIE 'sk-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{30,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[bpa]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.|[a-z]+://[^/[:space:]:@]+:[^/[:space:]@]+@' "$1" | cut -c1-12)
+  local hits code
+  hits=$(grep -RHnaE 'sk-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{30,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|xox[bpa]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.|[a-z]+://[^/[:space:]:@]+:[^/[:space:]@]+@' "$@" 2>/dev/null); code=$?
+  if [ "$code" -ge 2 ]; then
+    echo "REFUSED: some files could not be scanned for secrets, so nothing was sent. Check the files in context/." >&2
+    exit 3
+  fi
   if [ -n "$hits" ]; then
-    echo "REFUSED: the prompt seems to contain a secret (lines: $(echo "$hits" | cut -d: -f1 | tr '\n' ' ')). Replace it with <REDACTED> and try again." >&2
+    echo "REFUSED: something you are about to send seems to contain a secret (file:line → $(printf '%s\n' "$hits" | cut -d: -f1,2 | sed 's#.*/##' | tr '\n' ' ')). Replace it with <REDACTED> and try again." >&2
     exit 3
   fi
 }
@@ -139,7 +149,27 @@ fi
 [ $# -ge 2 ] || { echo "Usage: ask.sh <prompt.md> <out-dir> [project-dir]  |  ask.sh --check" >&2; exit 2; }
 PROMPT=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 OUT="$2"; mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
-check_secrets "$PROMPT"
+if [ -d "$OUT/context" ]; then check_secrets "$PROMPT" "$OUT/context"; else check_secrets "$PROMPT"; fi
+
+# With a shared project folder the members start there, so tell them where the bundle is
+# and let Antigravity read it.
+AGY_ADD_DIR=""
+if [ -n "${3:-}" ]; then
+  NATIVE_OUT=$(cygpath -w "$OUT" 2>/dev/null || echo "$OUT")
+  { echo "Note: the context bundle for this question is in $NATIVE_OUT/context — read it from there, not from the current folder."; echo; cat "$PROMPT"; } > "$OUT/.prompt-shared.md"
+  PROMPT="$OUT/.prompt-shared.md"
+  AGY_ADD_DIR="$OUT"
+fi
+if [ -d "$OUT/context" ]; then
+  CODEX_PROMPT="$OUT/.prompt-codex.md"
+  {
+    cat "$PROMPT"
+    printf '\n\n=== Context bundle: the files in context/, included below ===\n'
+    find -L "$OUT/context" -type f | sort | while IFS= read -r f; do
+      printf '\n----- context/%s -----\n' "${f#"$OUT"/context/}"; cat "$f"
+    done
+  } > "$CODEX_PROMPT"
+fi
 cd "${3:-$OUT}" || exit 1
 
 for m in $MEMBERS; do

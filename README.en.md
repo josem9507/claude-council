@@ -131,6 +131,26 @@ In Claude Code, ask your question and add **"council"**:
 
 It also kicks in on its own for real decisions with tradeoffs ("A or B?", "is it worth…?"). It does not run for simple questions or tasks.
 
+### Two modes
+
+| Mode | Question | When |
+|---|---|---|
+| **Decision** | "What should we do?" | A real decision: choosing between options, architecture, strategy |
+| **Review** | "What's wrong with what we did?" | When Claude finishes something significant (code, a plan, a design), before calling it done. Or when you say *"have the council review it"* |
+
+In **review mode**, Codex and Gemini hunt for problems: bugs, security issues, broken edge cases, wrong assumptions. **Claude verifies every finding** (reproduces it, runs the test, reads the line). It fixes the real ones, discards the false ones with evidence, and gives you a table of each finding, who found it and what was done.
+
+Say **"full debate"** if you want them to critique each other even when they agree.
+
+### How do they know what we're talking about?
+
+Codex and Gemini can't see your conversation with Claude. So Claude builds them a **context bundle** in a separate folder:
+- **a brief**: your goal, your constraints, what was already decided and why, and what's out of scope;
+- **the relevant files**, and in review mode the full change (the *diff*) and how it was tested;
+- **the question.**
+
+They work in that folder, not in your project, and the script scans the bundle for keys before sending.
+
 ---
 
 ## 🔐 Security and keys (read this)
@@ -148,8 +168,8 @@ Golden rules:
 2. **If you think a session leaked**, sign out everywhere from the website (ChatGPT → *Settings → Security → Log out of all devices*; Google → [myaccount.google.com/security](https://myaccount.google.com/security)) and sign in again.
 3. **The skill never reads or stores keys.** The script only calls the official tools.
 4. **Claude strips secrets before asking.** The skill tells Claude never to send keys, passwords, `.env` files or personal data to the other models, and to replace them with `<REDACTED>`.
-5. **Isolated and read-only.** Codex and Gemini run in a separate folder and only see the question, not your project. Claude gives them your folder only if you agree. They also run read-only, so they can't change anything.
-6. **Automatic brake.** If the question looks like it contains a key (OpenAI, Google, GitHub, AWS, passwords in URLs…), the script refuses to send it.
+5. **Separate folder, read-only.** Codex and Gemini start in a separate folder holding only the context bundle, not your project. Claude puts them in your folder only if you agree. They run read-only, so they can't change anything. **Note:** that's not a wall. Read-only blocks writing, not reading, so in theory they could open other files on your computer. Don't keep loose secrets in text files.
+6. **Automatic brake.** If the question or the context bundle looks like it contains a key (OpenAI, Google, GitHub, AWS, passwords in URLs…), or something couldn't be scanned, the script sends nothing. The warning never shows the key.
 
 ### ⚠️ Privacy: what you send leaves your computer
 Your question and the context Claude adds go to OpenAI and Google. On free plans, **those companies may use your conversations to improve their models**. So:
