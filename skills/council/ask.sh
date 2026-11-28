@@ -18,10 +18,11 @@ set -u
 
 MEMBERS="${COUNCIL_MEMBERS:-codex google}"
 TIMEOUT="${COUNCIL_TIMEOUT:-300}"
-INSTRUCTION="Answer the council question in the text above. You are in read-only mode: do not modify, create or delete files and do not run commands that change anything."
+INSTRUCTION="Answer the council question in the text above. You are in read-only mode: do not modify, create or delete files, and do not run shell commands or web searches. Read the files you need and answer directly."
 MAX_INLINE=24000   # Windows command lines are limited to ~32k characters.
 AGY_ADD_DIR=""
 CODEX_PROMPT=""
+CONTEXT_LIST=""   # Antigravity can't list folders without a shell command, so it gets the file list.
 
 # ---------- locate the CLIs ----------
 
@@ -82,7 +83,10 @@ ask_google() {
       fi
       with_timeout "$bin" --mode plan --output-format text ${AGY_ADD_DIR:+--add-dir} ${AGY_ADD_DIR:+"$AGY_ADD_DIR"} -p "Council question:
 $(cat "$1")
-
+${CONTEXT_LIST:+
+Files in the context bundle (read each one with your file-reading tool; no commands needed):
+$CONTEXT_LIST
+}
 $INSTRUCTION" < /dev/null > "$2" 2> "$3" ;;
     gemini*) with_timeout "$bin" --approval-mode plan --output-format text -p "$INSTRUCTION" < "$1" > "$2" 2> "$3" ;;
   esac
@@ -169,6 +173,9 @@ if [ -d "$OUT/context" ]; then
       printf '\n----- context/%s -----\n' "${f#"$OUT"/context/}"; cat "$f"
     done
   } > "$CODEX_PROMPT"
+  CONTEXT_LIST=$(find -L "$OUT/context" -type f | sort | while IFS= read -r f; do
+    printf -- '- %s\n' "$(cygpath -w "$f" 2>/dev/null || echo "$f")"
+  done)
 fi
 cd "${3:-$OUT}" || exit 1
 
