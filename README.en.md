@@ -1,4 +1,16 @@
-# Claude Council 🏛️
+<p align="center">
+  <img src="assets/banner.svg" alt="Claude Council: three different AIs analyze your decision; Claude chairs and decides" width="100%">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Claude_Code-skill-D97757?style=flat-square" alt="Claude Code skill">
+  <img src="https://img.shields.io/badge/Codex-OpenAI-10A37F?style=flat-square" alt="Codex">
+  <img src="https://img.shields.io/badge/Gemini-Google-5B8CFF?style=flat-square" alt="Gemini">
+  <img src="https://img.shields.io/badge/API_keys-none-3DDC97?style=flat-square" alt="No API keys">
+  <img src="https://img.shields.io/github/license/josem9507/claude-council?style=flat-square&color=8E98B8" alt="MIT license">
+</p>
+
+<h1 align="center">Claude Council 🏛️</h1>
 
 **Three different AIs analyze your decision. Claude chairs and gives the verdict.**
 
