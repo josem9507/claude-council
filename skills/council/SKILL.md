@@ -33,16 +33,24 @@ Write your own answer to `$DIR/claude.md` **before** you run the others, so they
 ## 3. Ask the other members in parallel
 
 ```bash
-bash ~/.claude/skills/council/ask.sh "$DIR/prompt.md" "$DIR" "<project folder>"
+bash ~/.claude/skills/council/ask.sh "$DIR/prompt.md" "$DIR"
 ```
 
-Run it in the background when it may take more than 2 minutes (default timeout: 300 s per member, `COUNCIL_TIMEOUT` variable). Then read `$DIR/codex.md` and `$DIR/google.md`.
+By default the members run in the isolated `$DIR` and only see the prompt, so paste the excerpts they need. Add the project folder as a third argument only when they must read the code themselves **and** the user agreed: read-only mode stops them from changing files, not from reading them (`.env` included).
 
-If a member fails (its file starts with `[`), carry on with the rest and say so in the verdict. If every member fails, tell the user the council could not meet, suggest `bash ~/.claude/skills/council/ask.sh --check`, and give only your own analysis, clearly labelled as such.
+The script refuses to send a prompt that looks like it contains a secret (exit code 3). If that happens, redact and retry; never weaken the check.
 
-## 4. Second round (only for a real disagreement)
+Run it in the background when it may take more than 2 minutes (default timeout: 300 s per member, `COUNCIL_TIMEOUT` variable). It prints one status line per member and `answered: N of M`. Read `$DIR/codex.md` and `$DIR/google.md`.
 
-If a member contradicts your recommendation, or another member, on something that matters, run a rebuttal round. Write `$DIR/r2/prompt.md` with the original question and the three answers **anonymized** (Answer A/B/C, in random order), and ask: "Which answer is strongest and why? Which has the biggest blind spot? What did all of them miss? 200 words max." Run `ask.sh` again with `$DIR/r2` as the output folder. With no real disagreement, skip this round.
+A member's file that starts with `[FAILED` is not an answer, even if it contains partial text. Carry on with the members that answered. If every member fails, tell the user the council could not meet, suggest `bash ~/.claude/skills/council/ask.sh --check`, and give only your own analysis, clearly labelled as such.
+
+## 4. Second round: debate
+
+Run a rebuttal round whenever **any two members recommend different actions**. This is not your call to skip: you are a party to the disagreement. The user can also force it with "debate", "debate a fondo" or "full debate", even when everyone agrees.
+
+Write `$DIR/r2/prompt.md` with the original question and the three first-round answers **anonymized** (Answer A/B/C, in random order), and ask: "Which answer is strongest and why? Which has the biggest blind spot? What did all of them miss? Would you change your own recommendation? 200 words max." Run `ask.sh "$DIR/r2/prompt.md" "$DIR/r2"`. Also write your own round-2 review to `$DIR/r2/claude.md` before reading theirs.
+
+If all members recommend the same action and the user didn't ask for a debate, skip this round and say so in the verdict.
 
 ## 5. Verdict (you chair)
 
@@ -54,9 +62,10 @@ Use this format, in the user's language:
 ## Council: {topic}
 
 **Verdict:** {a clear recommendation in 1–2 sentences. No "it depends".}
+*Answered: Claude, Codex, Google · Debate: {yes / no — everyone agreed}*
 
 ### Where they agree
-- {points all members share → strong signal}
+- {points all members share → strong signal, but shared training can make all three wrong together: say when agreement rests on general opinion rather than on evidence from the code or data}
 
 ### Where they disagree
 - **{topic}:** Claude says…, Codex says…, Google says… → I side with … because …
@@ -69,6 +78,8 @@ Use this format, in the user's language:
 ```
 
 Chair's rules:
-- Decide on the quality of the reasoning, not the majority. If the other two agree against you, seriously reconsider; if you still think you're right, explain why.
+- Decide on the quality of the reasoning, not the majority. If the other two agree against you, seriously reconsider; if you still think you're right, mark it in the verdict as **"⚠️ Claude overruled Codex and Google"**, state their strongest argument in its best form, and explain why you still disagree.
+- Before rejecting any position, state its strongest argument first.
+- Never present a council that didn't fully meet as complete: the *Answered* line must list only members that really answered.
 - Credit ideas honestly: if Codex or Google saw something you didn't, say so.
 - Don't paste the full answers. If the user wants them, tell them which folder they are in.

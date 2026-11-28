@@ -47,7 +47,8 @@ Aquí son **tres modelos de tres empresas distintas**, entrenados de forma disti
  los otros)
    └──────────┼──────────┘
               ▼
-   ¿Desacuerdo de fondo? ──sí──► ronda de réplica anónima
+   ¿Recomiendan cosas distintas? ──sí──► debate: cada uno critica
+   (o pides "debate a fondo")             las 3 respuestas anónimas
               │
               ▼
    Claude verifica los datos y da el veredicto
@@ -168,7 +169,8 @@ Reglas de oro:
 2. **Si crees que se filtró una sesión**, ciérrala desde la web (ChatGPT → *Settings → Security → Log out of all devices*; Google → [myaccount.google.com/security](https://myaccount.google.com/security)) y vuelve a iniciar sesión.
 3. **El skill nunca lee ni guarda claves.** El script solo llama a las herramientas oficiales.
 4. **Claude quita los secretos antes de preguntar.** El skill le ordena no enviar nunca claves, contraseñas, `.env` ni datos personales a los otros modelos, y reemplazarlos por `<REDACTED>`.
-5. **Solo lectura.** Codex y Gemini se ejecutan en modo de solo lectura: pueden leer tu proyecto para opinar, pero no pueden cambiar nada.
+5. **Aislados y en solo lectura.** Codex y Gemini se ejecutan en una carpeta aparte y solo ven la pregunta, no tu proyecto. Claude solo les da acceso a tu carpeta si tú lo autorizas. Además están en modo solo lectura: no pueden cambiar nada.
+6. **Freno automático.** Si la pregunta parece contener una clave (OpenAI, Google, GitHub, AWS, contraseñas en URLs…), el script se niega a enviarla.
 
 ### ⚠️ Privacidad: lo que envías sale de tu computadora
 Tu pregunta y el contexto que Claude añade se envían a OpenAI y a Google. En los planes gratuitos, **esas empresas pueden usar tus conversaciones para mejorar sus modelos**. Por eso:

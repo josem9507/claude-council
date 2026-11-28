@@ -48,7 +48,8 @@ Here it's **three models from three different companies**, trained differently, 
  others)
    └──────────┼──────────┘
               ▼
-   Real disagreement? ──yes──► anonymous rebuttal round
+   Different recommendations? ──yes──► debate: each one critiques
+   (or you ask for "full debate")       the 3 anonymized answers
               │
               ▼
    Claude verifies the facts and gives the verdict
@@ -147,7 +148,8 @@ Golden rules:
 2. **If you think a session leaked**, sign out everywhere from the website (ChatGPT → *Settings → Security → Log out of all devices*; Google → [myaccount.google.com/security](https://myaccount.google.com/security)) and sign in again.
 3. **The skill never reads or stores keys.** The script only calls the official tools.
 4. **Claude strips secrets before asking.** The skill tells Claude never to send keys, passwords, `.env` files or personal data to the other models, and to replace them with `<REDACTED>`.
-5. **Read-only.** Codex and Antigravity run in read-only/plan mode: they can read your project to give an opinion, but they can't change anything.
+5. **Isolated and read-only.** Codex and Gemini run in a separate folder and only see the question, not your project. Claude gives them your folder only if you agree. They also run read-only, so they can't change anything.
+6. **Automatic brake.** If the question looks like it contains a key (OpenAI, Google, GitHub, AWS, passwords in URLs…), the script refuses to send it.
 
 ### ⚠️ Privacy: what you send leaves your computer
 Your question and the context Claude adds go to OpenAI and Google. On free plans, **those companies may use your conversations to improve their models**. So:
