@@ -1,0 +1,21 @@
+# Secrets — never commit these
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+auth.json
+oauth_creds.json
+credentials*.json
+*secret*
+*token*
+
+# Council outputs and logs
+council-*/
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
